@@ -31,22 +31,6 @@ An interactive bilingual (Traditional Chinese / English) web application that co
     └── cars/           # Vehicle studio visuals
 ```
 
-## Running Locally
-
-No build step or backend is required—pure HTML, CSS, and vanilla JavaScript (with Chart.js loaded via CDN):
-
-```bash
-python3 -m http.server 8000
-```
-
-Then open `http://localhost:8000/index.html` (or `/index-en.html`).
-
-## Deploying to GitHub Pages
-
-1. Push the contents of this folder to a GitHub repository.
-2. Go to **Settings → Pages → Build and deployment**.
-3. Select **Deploy from a branch**, choose `main` and `/ (root)`, and click **Save**.
-
 ## Data Sources & Image Credits
 
 - **Taiwan Power Company (Taipower)**: Grid electricity emission factor (`0.467 kg CO₂e/kWh` 2026 baseline) and EV Time-of-Use tariff structure.

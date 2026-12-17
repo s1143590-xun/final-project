@@ -4606,7 +4606,8 @@ html.has-scroll-anim .arch-cards-grid.is-chart-entered .arch-flow-card:nth-child
   gap: 0.55rem;
   transform: translateY(130%);
   opacity: 0;
-  transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 200;
 }
 

@@ -379,9 +379,18 @@
 
   function refreshGlassIn(container) {
     if (!container) return;
+    const vh = window.innerHeight || 900;
     container.querySelectorAll('.lg-glass').forEach(el => {
       const inst = glassInstances.get(el);
-      if (inst) inst.refresh();
+      if (inst) {
+        inst.refresh();
+      } else {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.bottom > -120 && r.top < vh + 120) {
+          const opts = glassPendingOpts.get(el);
+          if (opts) ensureGlassActive(el, opts);
+        }
+      }
     });
   }
 
@@ -1176,20 +1185,51 @@
     windowScrollRaf = requestAnimationFrame(step);
   }
 
-  // 平滑捲動至指定章節並同步膠囊導覽指示器
+  // 切換至指定單頁章節並同步圖表尺寸、Liquid Glass 與膠囊導覽指示器
   function switchTab(tabId, opts = {}) {
     state.activeTab = tabId;
     document.querySelectorAll('.nav-tab').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tabId);
     });
+    document.querySelectorAll('.module-view').forEach(sec => {
+      sec.classList.toggle('active', sec.id === `view-${tabId}`);
+    });
     if (navSpring) navSpring.update(Boolean(opts.immediate));
 
+    cancelWindowScroll();
+    window.scrollTo(0, 0);
+
     const targetView = document.getElementById(`view-${tabId}`);
-    if (targetView) {
-      const headerOffset = tabId === 'home' ? 24 : 84;
-      const targetTop = Math.max(0, targetView.getBoundingClientRect().top + window.scrollY - headerOffset);
-      animateWindowScrollTo(targetTop, { immediate: Boolean(opts.immediate) });
-    }
+    requestAnimationFrame(() => {
+      syncAllSliderFills();
+      if (tabId === 'home') {
+        storyJumpSpring?.update(true);
+      } else if (tabId === 'comparator') {
+        scenarioSpring?.update(true);
+        chartEntrance.barsEntered = true;
+        if (latestCalcSnapshot) {
+          carbonBarChart?.resize();
+          costBarChart?.resize();
+          syncBarCharts(latestCalcSnapshot, false, false);
+          tcoBreakdownChart?.resize();
+          syncTcoChart(latestCalcSnapshot, false);
+        }
+      } else if (tabId === 'powertrains') {
+        roadSpring?.update(true);
+        archViewSpring?.update(true);
+      } else if (tabId === 'lifecycle') {
+        gridPresetSpring?.update(true);
+        lcaLineChart?.resize();
+        if (!chartEntrance.lcaEntered) {
+          startLcaEntranceAnimation();
+        } else {
+          lcaLineChart?.update('none');
+        }
+        updateLcaInspectorUI();
+      }
+      if (targetView) refreshGlassIn(targetView);
+      if (syncScrollNow) syncScrollNow(true);
+    });
   }
 
   const CUSTOM_VEHICLES_KEY = 'tw_carbon_custom_vehicles_v1';
@@ -2554,28 +2594,20 @@
     if (summaryEl) {
       if (IS_EN) {
         if (pt.winner === 'bev') {
-          summaryEl.textContent = `Battery debt cleared! BEV saves ${formatNum(Math.round(pt.hevCo2 - pt.bevCo2))} kg CO₂e vs. HEV and ${formatNum(Math.round(pt.iceCo2 - pt.bevCo2))} kg vs. ICE.`;
+          summaryEl.textContent = `Battery debt cleared — BEV saves ${formatNum(Math.round(pt.hevCo2 - pt.bevCo2))} kg vs. HEV & ${formatNum(Math.round(pt.iceCo2 - pt.bevCo2))} kg vs. ICE.`;
         } else if (crossVsHev.status === 'valid' && pt.km < crossVsHev.km) {
           const remainEn = formatNum(Math.round(crossVsHev.km - pt.km));
-          if (crossVsIce.status === 'valid' && pt.km >= crossVsIce.km) {
-            summaryEl.textContent = `BEV beats ICE by ${formatNum(Math.round(pt.iceCo2 - pt.bevCo2))} kg, yet HEV stays ${formatNum(Math.round(pt.bevCo2 - pt.hevCo2))} kg ahead without battery debt (${remainEn} km to BEV break-even).`;
-          } else {
-            summaryEl.textContent = `BEV is still paying back battery manufacturing carbon; HEV emits ${formatNum(Math.round(pt.bevCo2 - pt.hevCo2))} kg CO₂e less (${remainEn} km to break-even).`;
-          }
+          summaryEl.textContent = `HEV leads by ${formatNum(Math.round(pt.bevCo2 - pt.hevCo2))} kg CO₂e (${remainEn} km left to BEV break-even).`;
         } else {
-          summaryEl.textContent = `HEV holds the lowest lifecycle carbon footprint, saving ${formatNum(Math.round(pt.bevCo2 - pt.hevCo2))} kg CO₂e compared with BEV.`;
+          summaryEl.textContent = `HEV holds lowest lifecycle CO₂, saving ${formatNum(Math.round(pt.bevCo2 - pt.hevCo2))} kg vs. BEV.`;
         }
       } else if (pt.winner === 'bev') {
-        summaryEl.textContent = `已跨越電池製造碳債門檻！累計較油電車少 ${formatNum(Math.round(pt.hevCo2 - pt.bevCo2))} kg、較純油車少 ${formatNum(Math.round(pt.iceCo2 - pt.bevCo2))} kg CO₂e。`;
+        summaryEl.textContent = `已攤平碳債：純電較油電少 ${formatNum(Math.round(pt.hevCo2 - pt.bevCo2))} kg、較純油少 ${formatNum(Math.round(pt.iceCo2 - pt.bevCo2))} kg CO₂e。`;
       } else if (crossVsHev.status === 'valid' && pt.km < crossVsHev.km) {
         const remainWan = ((crossVsHev.km - pt.km) / 10000).toFixed(1);
-        if (crossVsIce.status === 'valid' && pt.km >= crossVsIce.km) {
-          summaryEl.textContent = `純電車已領先純油車 ${formatNum(Math.round(pt.iceCo2 - pt.bevCo2))} kg，但油電車仍因無大電池碳債領先純電車 ${formatNum(Math.round(pt.bevCo2 - pt.hevCo2))} kg（距黃金交叉還差 ${remainWan} 萬km）。`;
-        } else {
-          summaryEl.textContent = `純電車仍在償還電池製造碳債，油電車較純電車少 ${formatNum(Math.round(pt.bevCo2 - pt.hevCo2))} kg CO₂e（純電車距超越油電還差 ${remainWan} 萬km）。`;
-        }
+        summaryEl.textContent = `油電仍領先純電 ${formatNum(Math.round(pt.bevCo2 - pt.hevCo2))} kg CO₂e（距黃金交叉差 ${remainWan} 萬 km）。`;
       } else {
-        summaryEl.textContent = `油電車維持最低全生命週期碳排，較純電車少 ${formatNum(Math.round(pt.bevCo2 - pt.hevCo2))} kg CO₂e。`;
+        summaryEl.textContent = `油電維持全週期最低碳排，較純電少 ${formatNum(Math.round(pt.bevCo2 - pt.hevCo2))} kg CO₂e。`;
       }
     }
 
@@ -2902,32 +2934,20 @@
     if (verdictEl) {
       if (IS_EN) {
         if (crossVsHev.status === 'valid' && totalPlannedKm < crossVsHev.km) {
-          verdictEl.innerHTML = `
-            <strong>Counter-Intuitive Finding (Low/Mid Mileage):</strong> Over <strong>${state.years} years</strong> (<strong>${formatNum(totalPlannedKm)} km</strong>), the BEV has not yet reached its carbon break-even point vs. the HEV (<strong>${formatNum(Math.round(crossVsHev.km))} km</strong>). Under this profile, <strong>${hevCarName}</strong> produces <strong>${formatNum(Math.round(bevRes.lifecycleTotalCo2 - hevRes.lifecycleTotalCo2))} kg CO2e</strong> less across the full lifecycle while saving <strong>NT$ ${formatNum(totalCostSavedHevVsIce)}</strong> in fuel vs. gasoline.
-          `;
+          verdictEl.innerHTML = `<strong>Hybrid Leads (${formatNum(totalPlannedKm)} km / ${state.years} yrs):</strong> Below ${formatNum(Math.round(crossVsHev.km))} km break-even — <strong>${hevCarName}</strong> emits <strong>${formatNum(Math.round(bevRes.lifecycleTotalCo2 - hevRes.lifecycleTotalCo2))} kg</strong> less CO₂e than BEV and saves <strong>NT$ ${formatNum(totalCostSavedHevVsIce)}</strong> vs. gas.`;
         } else if (crossVsHev.status === 'valid') {
           const yearsToCross = (crossVsHev.km / state.annualKm).toFixed(1);
-          verdictEl.innerHTML = `
-            <strong>High-Mileage EV Advantage:</strong> Over <strong>${state.years} years</strong> (<strong>${formatNum(totalPlannedKm)} km</strong>), you cross the battery break-even point around <strong>Year ${yearsToCross} (${formatNum(Math.round(crossVsHev.km))} km)</strong>. <strong>${bevCarName}</strong> achieves the lowest total lifecycle carbon and saves <strong>NT$ ${formatNum(totalCostSavedBevVsIce)}</strong> in energy vs. gasoline.
-          `;
+          verdictEl.innerHTML = `<strong>EV Wins (Break-Even at Yr ${yearsToCross} · ${formatNum(Math.round(crossVsHev.km))} km):</strong> <strong>${bevCarName}</strong> delivers the lowest lifecycle CO₂ and saves <strong>NT$ ${formatNum(totalCostSavedBevVsIce)}</strong> in energy vs. gas.`;
         } else {
-          verdictEl.innerHTML = `
-            <strong>Urban Commute Verdict:</strong> With current grid intensity and urban traffic efficiency, <strong>${hevCarName}</strong> matches per-km carbon closely without home charging hardware or heavy battery carbon debt.
-          `;
+          verdictEl.innerHTML = `<strong>Urban Hybrid Edge:</strong> <strong>${hevCarName}</strong> matches EV operational CO₂ closely with zero charger requirement or battery debt.`;
         }
       } else if (crossVsHev.status === 'valid' && totalPlannedKm < crossVsHev.km) {
-        verdictEl.innerHTML = `
-          <strong>反直覺洞察（低／中里程情境）：</strong>您設定 ${state.years} 年共行駛 <strong>${(totalPlannedKm / 10000).toFixed(1)} 萬公里</strong>，尚未達純電車超越油電車的電池碳債黃金交叉點（<strong>${(crossVsHev.km / 10000).toFixed(1)} 萬公里</strong>）。在此用車習慣下，<strong>${hevCar.name}</strong> 的全生命週期總碳排反而比純電車低 <strong>${formatNum(Math.round(bevRes.lifecycleTotalCo2 - hevRes.lifecycleTotalCo2))} kg CO2e</strong>，且 ${state.years} 年仍可省下 <strong>NT$ ${formatNum(totalCostSavedHevVsIce)}</strong> 油資。
-        `;
+        verdictEl.innerHTML = `<strong>低中里程首選油電（${state.years} 年 ${(totalPlannedKm / 10000).toFixed(1)} 萬 km）：</strong>未達 ${(crossVsHev.km / 10000).toFixed(1)} 萬 km 交叉點，<strong>${hevCar.name}</strong> 總碳排比純電少 <strong>${formatNum(Math.round(bevRes.lifecycleTotalCo2 - hevRes.lifecycleTotalCo2))} kg</strong>，且省油資 <strong>NT$ ${formatNum(totalCostSavedHevVsIce)}</strong>。`;
       } else if (crossVsHev.status === 'valid') {
         const yearsToCross = (crossVsHev.km / state.annualKm).toFixed(1);
-        verdictEl.innerHTML = `
-          <strong>高里程純電優勢顯現：</strong>您設定 ${state.years} 年共行駛 <strong>${(totalPlannedKm / 10000).toFixed(1)} 萬公里</strong>，約在第 <strong>${yearsToCross} 年（${(crossVsHev.km / 10000).toFixed(1)} 萬公里）</strong>即跨越電池製造碳債黃金交叉點。持有期間 <strong>${bevCar.name}</strong> 全生命週期總碳排最低，能源花費較純油車省下 <strong>NT$ ${formatNum(totalCostSavedBevVsIce)}</strong>。
-        `;
+        verdictEl.innerHTML = `<strong>高里程純電勝出（第 ${yearsToCross} 年 · ${(crossVsHev.km / 10000).toFixed(1)} 萬 km 回本）：</strong><strong>${bevCar.name}</strong> 總碳排最低，能源費較純油省 <strong>NT$ ${formatNum(totalCostSavedBevVsIce)}</strong>。`;
       } else {
-        verdictEl.innerHTML = `
-          <strong>都會通勤情境：</strong>在目前高效率油電與電網係數下，<strong>${hevCar.name}</strong> 每公里排碳與純電車極為接近，免充電樁且幾乎無大電池製造碳債，為都會低速通勤穩健選擇。
-        `;
+        verdictEl.innerHTML = `<strong>都會通勤首選油電：</strong><strong>${hevCar.name}</strong> 免充電樁、無大電池碳債，全週期總碳排最低。`;
       }
     }
 
@@ -3062,13 +3082,9 @@
       const bevAnnualSave = Math.round(iceTco.annualOperatingCost - bevTco.annualOperatingCost);
       const hevAnnualSave = Math.round(iceTco.annualOperatingCost - hevTco.annualOperatingCost);
       if (IS_EN) {
-        tcoVerdictEl.innerHTML = `
-          <strong>${winnerObj.name}</strong> delivers the lowest ${state.years}-year net TCO at <strong>${fmtCurrency(winnerObj.tco.netTco)}</strong> (<strong>${fmtCurrency(winnerObj.tco.monthlyNetCost)}/mo</strong>), saving <strong>${fmtCurrency(saveVsNext)}</strong> vs. the runner-up. Annual running costs (energy + tax + maintenance) are <strong>${fmtCurrency(Math.max(0, hevAnnualSave))}</strong>/yr lower for HEV and <strong>${fmtCurrency(Math.max(0, bevAnnualSave))}</strong>/yr lower for BEV vs. gasoline.
-        `;
+        tcoVerdictEl.innerHTML = `<strong>Lowest ${state.years}-Yr TCO: ${winnerObj.name}</strong> at <strong>${fmtCurrency(winnerObj.tco.netTco)}</strong> (<strong>${fmtCurrency(winnerObj.tco.monthlyNetCost)}/mo</strong>), saving <strong>${fmtCurrency(saveVsNext)}</strong> vs. runner-up.`;
       } else {
-        tcoVerdictEl.innerHTML = `
-          計入折舊、能源、稅金與保養後，${state.years} 年淨持有成本最低為 <strong>${winnerObj.name}</strong>（總計 <strong>${fmtWan(winnerObj.tco.netTco)}</strong>，平均每月 <strong>${fmtCurrency(winnerObj.tco.monthlyNetCost)}</strong>），較次佳方案再省 <strong>${fmtCurrency(saveVsNext)}</strong>。日常養車支出（能源＋稅金＋保養）油電車每年較純油省 <strong>${fmtCurrency(Math.max(0, hevAnnualSave))}</strong>，純電車年省 <strong>${fmtCurrency(Math.max(0, bevAnnualSave))}</strong>。
-        `;
+        tcoVerdictEl.innerHTML = `<strong>${state.years} 年最省總成本：${winnerObj.name}</strong>（淨成本 <strong>${fmtWan(winnerObj.tco.netTco)}</strong> · 月均 <strong>${fmtCurrency(winnerObj.tco.monthlyNetCost)}</strong>），較次佳方案省 <strong>${fmtCurrency(saveVsNext)}</strong>。`;
       }
     }
 
@@ -3091,13 +3107,13 @@
           ? `After ${formatNum(Math.round(crossVsHev.km))} km`
           : `開滿 ${wanKm} 萬公里`;
         crossHevSub.textContent = IS_EN
-          ? `BEV (${bevCarName}) drops below HEV (${hevCarName}) in cumulative lifecycle CO₂—roughly ${yrs} years at ${formatNum(state.annualKm)} km/yr.`
-          : `純電車 (${bevCar.name}) 總碳排正式低於油電車 (${hevCar.name})，以年跑 ${formatNum(state.annualKm)} km 計約需 ${yrs} 年。`;
+          ? `${bevCarName} overtakes ${hevCarName} (~${yrs} yrs at ${formatNum(state.annualKm)} km/yr).`
+          : `${bevCar.name} 超越 ${hevCar.name}（年開 ${formatNum(state.annualKm)} km 約 ${yrs} 年）。`;
       } else if (crossVsHev.status === 'never') {
         crossHevTitle.textContent = IS_EN ? 'No Crossover < 200k km' : '20 萬公里內未交叉';
         crossHevSub.textContent = IS_EN
-          ? `At grid intensity ${state.gridFactor} and urban speeds, top HEVs hold lower lifecycle CO₂ across all 200,000 km.`
-          : `目前電網係數 (${state.gridFactor}) 與市區路況下，頂級油電車每公里碳排極低，油電車全週期維持領先。`;
+          ? `At ${state.gridFactor} grid, HEV holds lower CO₂ across 200k km.`
+          : `電網 ${state.gridFactor} 下，油電車全週期維持領先。`;
       }
     }
 
@@ -3111,8 +3127,8 @@
           ? `After ${formatNum(Math.round(crossVsIce.km))} km`
           : `開滿 ${wanKmIce} 萬公里`;
         crossIceSub.textContent = IS_EN
-          ? `BEV officially overtakes the gasoline baseline (${iceCarName}), clearing battery debt in just ~${yrsIce} years.`
-          : `純電車正式超越純油基準車 (${iceCar.name})，以目前年里程計算僅需約 ${yrsIce} 年即可攤平電池製造碳排。`;
+          ? `BEV overtakes ${iceCarName} in ~${yrsIce} yrs.`
+          : `純電車超越 ${iceCar.name}（約 ${yrsIce} 年回本）。`;
       }
     }
 
@@ -3691,6 +3707,7 @@
       // 章節過渡細線與敘事膠囊雙向連貫延伸
       if (!reduced && handoffs.length) {
         handoffs.forEach(h => {
+          if (!h.el.offsetParent) return;
           const rTop = h.docTop - smoothSy;
           const p = clamp((vh * 0.88 - rTop) / (vh * 0.54), 0, 1);
           if (Math.abs(p - h.lastP) <= 0.001) return;
@@ -3711,6 +3728,7 @@
       // 連續雙向進出場包絡（僅更新實際移動中元件與其 will-change）
       if (!reduced) {
         storyItems.forEach(item => {
+          if (!item.el.offsetParent) return;
           const rTop = item.docTop - smoothSy;
           if (rTop >= vh * 0.98) {
             if (item.lastMode !== 'below') {
@@ -3755,7 +3773,7 @@
       }
 
       // 黏著捲動劇場進度插值與舞台進場緩衝
-      if (storySection && isDesktopStickyStory()) {
+      if (storySection && storySection.offsetParent && isDesktopStickyStory()) {
         const sTop = storyDocTop - smoothSy;
         const trackLen = Math.max(1, storyHeight - vh);
         const sProgress = clamp(-sTop / trackLen, 0, 1);
@@ -3788,29 +3806,14 @@
         storyStageCard.style.transform = 'none';
       }
 
-      // Scroll-Spy 同步頂部膠囊導覽
-      if (!isProgrammaticScroll) {
-        const absThreshold = sy + vh * 0.36;
-        let currentSection = 'home';
-        navSections.forEach(s => {
-          if (s.docTop <= absThreshold) {
-            currentSection = s.id;
-          }
-        });
-        if (currentSection !== state.activeTab) {
-          state.activeTab = currentSection;
-          navTabButtons.forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.tab === currentSection);
-          });
-          if (navSpring) navSpring.update(false);
-        }
-      }
-
       rafId = needsAnotherFrame ? requestAnimationFrame(updateScrollFrame) : null;
     }
 
     function scheduleScrollUpdate(snap = false) {
-      if (snap === true) isSmoothInitialized = false;
+      if (snap === true) {
+        isSmoothInitialized = false;
+        measureScrollGeometry();
+      }
       if (!rafId) {
         rafId = requestAnimationFrame(updateScrollFrame);
       }

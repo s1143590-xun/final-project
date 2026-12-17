@@ -879,14 +879,24 @@ html.lg-frosted-engine[data-theme="light"] .seg-lens {
   z-index: 1;
 }
 
-/* Continuous Single-Page Chapter Rhythm (Full-Bleed Atmospheric Transitions) */
+/* Focused Single-Chapter Tab View (Clean Low-Text Page Rhythm) */
 .module-view {
-  display: block;
-  padding: clamp(4.2rem, 6.5vw, 6rem) max(1.25rem, calc((100% - 1240px) / 2));
+  display: none;
+  padding: clamp(3.2rem, 5vw, 4.8rem) max(1.25rem, calc((100% - 1240px) / 2)) 3.5rem;
   border-top: none;
   scroll-margin-top: 88px;
   position: relative;
   contain: layout style;
+}
+
+.module-view.active {
+  display: block;
+  animation: moduleViewEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes moduleViewEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 #view-home {
@@ -4714,7 +4724,7 @@ html.has-scroll-anim .arch-cards-grid.is-chart-entered .arch-flow-card:nth-child
 }
 
 /* ==========================================================================
-   Interactive Modules:
+   P0–P2 Peer-Feedback Upgrades:
    Advanced Params Accordion · Vehicle Studio Visuals · Full TCO Dashboard ·
    Interactive Myth Buster Quiz · Local Smart Car Advisor
    ========================================================================== */
@@ -4987,10 +4997,65 @@ html.has-scroll-anim .arch-cards-grid.is-chart-entered .arch-flow-card:nth-child
 }
 
 .tco-grid {
-  display: grid;
-  grid-template-columns: 1.12fr 1fr;
-  gap: 1.15rem;
-  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+/* Clean Collapsible Reference Drawers (Progressive Disclosure for Dense Tables) */
+.clean-detail-fold {
+  border-radius: var(--radius-cards);
+  background: var(--bg-tile);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  transition: background-color 0.2s ease;
+}
+
+.clean-detail-fold > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.95rem 1.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+.clean-detail-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.clean-detail-fold > summary::after {
+  content: "展開明細 ›";
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--link-accent);
+  transition: transform 0.2s ease;
+}
+
+html[lang="en"] .clean-detail-fold > summary::after {
+  content: "Show Table ›";
+}
+
+.clean-detail-fold[open] > summary {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.clean-detail-fold[open] > summary::after {
+  content: "收合明細 ⌃";
+}
+
+html[lang="en"] .clean-detail-fold[open] > summary::after {
+  content: "Hide Table ⌃";
+}
+
+.clean-detail-body {
+  padding: 1.05rem 1.3rem 1.25rem;
 }
 
 .tco-chart-wrap {
@@ -5535,13 +5600,39 @@ html.has-scroll-anim .arch-cards-grid.is-chart-entered .arch-flow-card:nth-child
    Taiwan Dealership Locator · Multi-Turn Advisor Chat · Page-Wide Larger Type
    ========================================================================== */
 
-/* Page-wide readability typography boost */
-.baseline-note { font-size: 0.9rem; line-height: 1.58; }
-.sdg-copy { font-size: 0.96rem; line-height: 1.66; }
-.story-beat p { font-size: 0.91rem; line-height: 1.58; }
-.arch-note { font-size: 0.94rem; line-height: 1.62; }
-.arch-compare-table { font-size: 0.88rem; }
-.formula-note { font-size: 0.92rem; line-height: 1.66; }
+/* Page-wide readability & key-data typography boost (Progress-Demo Feedback) */
+.hero-lead { font-size: clamp(1.08rem, 1.5vw, 1.22rem); }
+.section-desc { font-size: 1.12rem; line-height: 1.66; }
+.baseline-num { font-size: clamp(2.35rem, 3.1vw, 2.85rem); }
+.baseline-note { font-size: 0.95rem; line-height: 1.62; }
+.sdg-copy { font-size: 1rem; line-height: 1.68; }
+.story-beat p { font-size: 0.96rem; line-height: 1.62; }
+.model-select-row label { font-size: 0.92rem; }
+.select-input { font-size: 0.96rem; }
+.slider-header { font-size: 0.98rem; gap: 0.5rem; }
+.slider-val { font-size: 0.88rem; white-space: nowrap; }
+.slider-hints { font-size: 0.82rem; }
+.kpi-car-tag { font-size: 0.82rem; }
+.kpi-car-name { font-size: 1.1rem; }
+.kpi-metric-main { font-size: clamp(2.12rem, 2.75vw, 2.52rem); }
+.kpi-metric-sub { font-size: 0.95rem; }
+.kpi-analogy-text { font-size: 0.8rem; white-space: nowrap; }
+.verdict-text { font-size: 1.06rem; line-height: 1.72; }
+.tco-car-name { font-size: 1.08rem; }
+.tco-metric-label { font-size: 0.86rem; }
+.tco-metric-main { font-size: clamp(1.92rem, 2.5vw, 2.34rem); }
+.tco-meta-grid span { font-size: 0.82rem; }
+.tco-meta-grid strong { font-size: 0.96rem; }
+.tco-table { font-size: 0.92rem; }
+.tco-table thead th { font-size: 0.83rem; }
+.visual-pros-cons li { font-size: 0.93rem; line-height: 1.56; }
+.v-highlight { font-size: 0.94rem; line-height: 1.6; }
+.arch-note { font-size: 0.97rem; line-height: 1.65; }
+.arch-compare-table { font-size: 0.92rem; }
+.myth-q { font-size: 1.04rem; }
+.myth-feedback { font-size: 0.93rem; line-height: 1.62; }
+.lca-car-chip .chip-val { font-size: 1.34rem; }
+.formula-note, .source-list li { font-size: 0.96rem; line-height: 1.68; }
 
 /* Animated Visual CO2 Emission & Pros/Cons Stage */
 .visual-co2-stage {

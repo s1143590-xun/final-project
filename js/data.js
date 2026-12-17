@@ -283,8 +283,8 @@ window.TW_CARBON_DATA = {
         stepsEn: ['2.06 kWh Battery', 'PCU Inverter', '100% Motor Drive'],
         activeNodes: ['node-ser-batt', 'node-ser-pcu', 'node-ser-mot', 'node-ser-whl'],
         activeLines: ['svg-ser-batt-pcu', 'svg-ser-pcu-mot', 'svg-ser-mot-whl'],
-        note: '優先由 2.06 kWh 電池供電馬達純電靜謐行駛；低電量時引擎於最佳熱效率轉速定速發電補電。',
-        noteEn: 'The 2.06 kWh battery drives the motor silently; when SOC drops, the engine runs at peak thermal RPM solely to recharge.'
+        note: '2.06 kWh 電池純電行駛；低電量時引擎定速發電補電。',
+        noteEn: '2.06 kWh battery drives silently; engine recharges at steady RPM when low.'
       },
       ths: {
         modeTag: 'EV 純電優先（高倍率鋰電 → 第2軸 MG2）',
@@ -296,8 +296,8 @@ window.TW_CARBON_DATA = {
         stepsEn: ['0.91 kWh Li-ion', 'Dual-Cooled PCU', 'Shaft-2 MG2 EV Launch'],
         activeNodes: ['node-ths-batt', 'node-ths-pcu', 'node-ths-mg2', 'node-ths-whl'],
         activeLines: ['svg-ths-batt-pcu', 'svg-ths-pcu-mg2', 'svg-ths-mg2-whl'],
-        note: '高倍率鋰電池與 V 型磁鐵 MG2 提升都會純電起步比例，紅綠燈熄火零怠速。',
-        noteEn: 'High-rate Li-ion pack & V-magnet MG2 boost urban EV launch share with zero idling.'
+        note: '高倍率鋰電搭配 MG2 純電起步，紅綠燈零怠速。',
+        noteEn: 'High-rate Li-ion + MG2 enable silent EV launches with zero idling.'
       },
       ehev: {
         modeTag: 'EV 純電模式（離合器斷開）',
@@ -312,8 +312,8 @@ window.TW_CARBON_DATA = {
         clutchTextEn: 'State: OPEN',
         activeNodes: ['node-ehev-batt', 'node-ehev-mot', 'node-ehev-whl'],
         activeLines: ['svg-ehev-batt-mot', 'svg-ehev-mot-whl'],
-        note: '離合器完全斷開、引擎熄火，由 135 kW 馬達純電驅輪，避開低速高油耗區間。',
-        noteEn: 'Lock-up clutch stays open with the engine off; the 135 kW motor handles stop-and-go smoothly.'
+        note: '離合器斷開、引擎熄火，135 kW 馬達純電驅動。',
+        noteEn: 'Clutch stays open with engine off; 135 kW motor handles city traffic.'
       },
       bev: {
         modeTag: '純電零怠速輸出',
@@ -325,8 +325,8 @@ window.TW_CARBON_DATA = {
         stepsEn: ['60 kWh HV Pack', 'SiC Inverter', 'PMSM Direct Drive'],
         activeNodes: ['node-bev-batt', 'node-bev-inv', 'node-bev-mot', 'node-bev-whl'],
         activeLines: ['svg-bev-batt-inv', 'svg-bev-inv-mot', 'svg-bev-mot-whl'],
-        note: '停等紅燈零怠速損耗、起步即全扭力，都會能效高達 6.7–7.1 km/kWh 且零尾氣。',
-        noteEn: 'Zero idling waste and instant torque deliver 6.7–7.1 km/kWh with zero urban tailpipe emissions.'
+        note: '零怠速零尾氣，都會電耗高達 6.7–7.1 km/kWh。',
+        noteEn: 'Zero idling and instant torque deliver 6.7–7.1 km/kWh in city driving.'
       }
     },
     accel: {
@@ -511,36 +511,36 @@ window.TW_CARBON_DATA = {
   myths: [
     {
       id: 'myth_day1',
-      statement: '在台灣 2026 電網結構下，純電動車從交車第一天起，全生命週期總碳排就一定比油電車低。',
-      statementEn: 'Under Taiwan’s 2026 grid, a brand-new EV has lower lifecycle CO₂ than a hybrid starting on day one.',
+      statement: '台灣 2026 電網下，純電車交車第一天總碳排就比油電車低？',
+      statementEn: 'On Taiwan’s 2026 grid, a new EV has lower total CO₂ than a hybrid on day one.',
       answer: false,
       jumpTab: 'lifecycle',
       verdict: '迷思！出廠即背負約 4.8 噸電池碳債',
-      verdictEn: 'Myth! A 60 kWh pack adds ~4.8t of upfront debt',
-      explain: '60 kWh 電池製造碳排約 4.8 噸（第 5 代油電僅 0.07 噸）。在台灣 0.467 電網下，Model Y 須開滿約 14.3 萬公里才正式超越 Corolla Cross Hybrid。',
-      explainEn: 'Manufacturing a 60 kWh EV battery emits ~4.8t CO₂e vs. 0.07t for a 5th-Gen HEV—requiring ~143k km on Taiwan’s 0.467 grid to break even.'
+      verdictEn: 'Myth! A 60 kWh pack starts with ~4.8t debt',
+      explain: '60 kWh 電池碳債約 4.8 噸（油電僅 0.07 噸），須開滿約 14.3 萬 km 才超越油電車。',
+      explainEn: '60 kWh battery adds ~4.8t CO₂e vs. 0.07t for HEV—taking ~143k km to break even.'
     },
     {
       id: 'myth_city',
-      statement: '都會區紅綠燈多、常走走停停，油電車（HEV）因為車重多了電池，市區油耗反而比純油車差。',
-      statementEn: 'Because hybrids carry an extra battery, they burn more fuel than gas cars in stop-and-go city traffic.',
+      statement: '市區常塞車走停，油電車因多了電池重量反而比純油車耗油？',
+      statementEn: 'In stop-and-go city traffic, a hybrid’s extra battery makes it burn more fuel than gas.',
       answer: false,
       jumpTab: 'comparator',
       verdict: '迷思！市區正是油電車省油主戰場',
-      verdictEn: 'Myth! Stop-and-go traffic is where hybrids shine',
-      explain: '油電車起步純電輔助、停紅燈引擎熄火、減速動能回收，市區油耗可達 23.5–26.2 km/L，幾乎是同級純油車（11.3–11.8 km/L）的兩倍！',
-      explainEn: 'Zero idling, electric launch assist, and regen braking push urban HEV economy to 23.5–26.2 km/L—roughly double pure ICE (11.3–11.8 km/L).'
+      verdictEn: 'Myth! City traffic is where hybrids shine',
+      explain: '紅燈熄火＋動能回收讓市區油耗達 23.5–26.2 km/L，約同級純油車兩倍。',
+      explainEn: 'Zero idling + regen push urban HEV economy to 23.5–26.2 km/L—double pure gas.'
     },
     {
       id: 'myth_grid',
-      statement: '若台灣 2030 年電網排碳係數從 0.467 降至 0.350 kg/kWh，純電車超越油電車的「黃金交叉里程」將縮短超過 4 萬公里。',
-      statementEn: 'If Taiwan’s grid factor drops from 0.467 to 0.350 kg/kWh by 2030, the EV vs. HEV break-even distance shrinks by over 40,000 km.',
+      statement: '台電排碳係數若從 0.467 降至 0.350，純電黃金交叉將提前逾 4 萬 km？',
+      statementEn: 'Cutting Taiwan’s grid factor from 0.467 to 0.350 pulls EV break-even ahead by >40k km.',
       answer: true,
       jumpTab: 'lifecycle',
-      verdict: '正確！綠電每降 0.1，交叉點大幅提前',
-      verdictEn: 'True! Cleaner grids slash break-even mileage',
-      explain: '電網降至 0.350 時，Model Y 每公里充電排碳減少 25%，與油電車的黃金交叉從約 14.3 萬公里大幅提前至約 9.3 萬公里！',
-      explainEn: 'At 0.350 kg/kWh, EV operational carbon drops 25%, pulling the break-even point forward from ~143k km to ~93k km.'
+      verdict: '正確！綠電轉型大幅縮短交叉里程',
+      verdictEn: 'True! Cleaner grids slash break-even distance',
+      explain: '電網降至 0.350 時充電碳排減 25%，黃金交叉從約 14.3 萬提前至約 9.3 萬 km。',
+      explainEn: 'At 0.350 kg/kWh, charging CO₂ drops 25%, shifting break-even from ~143k to ~93k km.'
     }
   ],
 
